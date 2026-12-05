@@ -47,6 +47,23 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-of
 .receipt .tot{display:flex;justify-content:space-between}
 .receipt .gt{font-weight:700;font-size:1.05rem}
 .msg{font-size:.85rem;color:var(--mute);min-height:1.2em;margin-top:8px}
+@media(max-width:600px){
+.wrap{padding:14px 12px 32px;gap:16px}
+h1{font-size:1.3rem}
+.panel{padding:12px}
+.row2,.adj{grid-template-columns:1fr;gap:10px}
+input{font-size:16px;min-height:44px}
+.btn{min-height:44px}
+.bar .btn{flex:1}
+.items{overflow:visible}
+.head{display:none}
+.item{grid-template-columns:1fr 1fr;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px;gap:8px;margin-bottom:10px}
+.item input:first-child{grid-column:1/-1}
+.amt{text-align:left;font-size:1.05rem}
+.x{justify-self:end;width:44px;height:44px}
+.receipt{position:static}
+#copy{width:100%}
+}
 </style>
 </head>
 <body>
@@ -73,11 +90,13 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-of
 <div class="adj">
 <div><label for="disc">ছাড় (৳)</label><input id="disc" type="number" min="0" step="any" value="0" inputmode="decimal"></div>
 <div><label for="vat">ভ্যাট (%)</label><input id="vat" type="number" min="0" step="any" value="0" inputmode="decimal"></div>
+<div><label for="dlv">ডেলিভারি চার্জ (৳)</label><input id="dlv" type="number" min="0" step="any" value="0" inputmode="decimal"></div>
 </div>
 <div class="sum">
 <div><span>উপমোট</span><span id="s1">৳ 0</span></div>
 <div><span>ছাড়</span><span id="s2">- ৳ 0</span></div>
 <div><span>ভ্যাট</span><span id="s3">৳ 0</span></div>
+<div><span>ডেলিভারি চার্জ</span><span id="s5">৳ 0</span></div>
 <div class="g"><span>সর্বমোট</span><span id="s4">৳ 0</span></div>
 </div>
 </section>
@@ -100,8 +119,8 @@ when=d.toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'})}
 function addItem(){items.push({id:++uid,name:'',price:'',qty:1});drawRows();calc()}
 function drawRows(){var h='';items.forEach(function(it){
 h+='<div class="item" data-id="'+it.id+'"><input data-f="name" placeholder="পণ্যের নাম" value="'+esc(it.name)+'" aria-label="পণ্যের নাম">'+
-'<input data-f="price" type="number" min="0" step="any" inputmode="decimal" placeholder="০" value="'+esc(it.price)+'" aria-label="দাম">'+
-'<input data-f="qty" type="number" min="0" step="any" inputmode="decimal" value="'+esc(it.qty)+'" aria-label="পরিমাণ">'+
+'<input data-f="price" type="number" min="0" step="any" inputmode="decimal" placeholder="দাম (৳)" value="'+esc(it.price)+'" aria-label="দাম">'+
+'<input data-f="qty" type="number" min="0" step="any" inputmode="decimal" placeholder="পরিমাণ" value="'+esc(it.qty)+'" aria-label="পরিমাণ">'+
 '<span class="amt" data-t></span><button class="x" type="button" data-del aria-label="মুছুন">×</button></div>'});
 $('rows').innerHTML=h}
 $('rows').addEventListener('input',function(e){var r=e.target.closest('.item');if(!r)return;
@@ -109,9 +128,9 @@ var it=items.find(function(x){return x.id==r.dataset.id});it[e.target.dataset.f]
 $('rows').addEventListener('click',function(e){if(!e.target.hasAttribute('data-del'))return;
 var id=e.target.closest('.item').dataset.id;items=items.filter(function(x){return x.id!=id});
 if(!items.length)items.push({id:++uid,name:'',price:'',qty:1});drawRows();calc()});
-['shop','cust','contact','dist','thana','addr','disc','vat'].forEach(function(i){$(i).addEventListener('input',calc)});
+['shop','cust','contact','dist','thana','addr','disc','vat','dlv'].forEach(function(i){$(i).addEventListener('input',calc)});
 $('add').onclick=addItem;
-$('reset').onclick=function(){items=[];['cust','contact','dist','thana','addr'].forEach(function(i){$(i).value=''});$('disc').value=0;$('vat').value=0;newMeta();addItem();$('msg').textContent=''};
+$('reset').onclick=function(){items=[];['cust','contact','dist','thana','addr'].forEach(function(i){$(i).value=''});$('disc').value=0;$('vat').value=0;$('dlv').value=0;newMeta();addItem();$('msg').textContent=''};
 function num(v){var n=parseFloat(v);return isFinite(n)&&n>0?n:0}
 var lastText='',lastData=null;
 function calc(){
@@ -120,8 +139,8 @@ items.forEach(function(it){var t=num(it.price)*num(it.qty);sub+=t;
 var el=document.querySelector('.item[data-id="'+it.id+'"] [data-t]');if(el)el.textContent='৳ '+bn(t);
 if(it.name.trim()||t>0)rows.push({n:it.name.trim()||'(নামহীন)',p:num(it.price),q:num(it.qty),t:t})});
 var disc=Math.min(num($('disc').value),sub),vp=num($('vat').value);
-var vat=(sub-disc)*vp/100,gt=sub-disc+vat;
-$('s1').textContent='৳ '+bn(sub);$('s2').textContent='- ৳ '+bn(disc);$('s3').textContent='৳ '+bn(vat);$('s4').textContent='৳ '+bn(gt);
+var vat=(sub-disc)*vp/100,dl=num($('dlv').value),gt=sub-disc+vat+dl;
+$('s1').textContent='৳ '+bn(sub);$('s2').textContent='- ৳ '+bn(disc);$('s3').textContent='৳ '+bn(vat);$('s4').textContent='৳ '+bn(gt);$('s5').textContent='৳ '+bn(dl);
 var shop=$('shop').value.trim()||'দোকান',cust=$('cust').value.trim();
 var cont=$('contact').value.trim(),place=[$('addr').value.trim(),$('thana').value.trim(),$('dist').value.trim()].filter(Boolean).join(', ');
 var h='<h2>'+esc(shop)+'</h2><div class="c">ক্যাশ মেমো</div><hr>'+
@@ -132,8 +151,9 @@ else h+='<div class="c">এখনো কোনো পণ্য যোগ হয�
 h+='<hr><div class="tot"><span>উপমোট</span><span>৳ '+bn(sub)+'</span></div>';
 if(disc>0)h+='<div class="tot"><span>ছাড়</span><span>- ৳ '+bn(disc)+'</span></div>';
 if(vp>0)h+='<div class="tot"><span>ভ্যাট ('+bn(vp)+'%)</span><span>৳ '+bn(vat)+'</span></div>';
+if(dl>0)h+='<div class="tot"><span>ডেলিভারি চার্জ</span><span>৳ '+bn(dl)+'</span></div>';
 h+='<hr><div class="tot gt"><span>সর্বমোট</span><span>৳ '+bn(gt)+'</span></div><hr><div class="c">ধন্যবাদ, আবার আসবেন!</div>';
-$('rc').innerHTML=h;lastData={shop:shop,cust:cust,cont:cont,place:place,rows:rows,sub:sub,disc:disc,vp:vp,vat:vat,gt:gt};
+$('rc').innerHTML=h;lastData={shop:shop,cust:cust,cont:cont,place:place,rows:rows,sub:sub,disc:disc,vp:vp,vat:vat,dl:dl,gt:gt};
 lastText=shop+'\nক্যাশ মেমো\n'+inv+' | '+when+(cust?'\nক্রেতা: '+cust:'')+(cont?'\nমোবাইল: '+cont:'')+(place?'\nডেলিভারি: '+place:'')+'\n------------------\n'+
 rows.map(function(r){return r.n+'  '+bn(r.q)+' × '+bn(r.p)+' = '+bn(r.t)}).join('\n')+
 '\n------------------\nউপমোট: '+bn(sub)+(disc>0?'\nছাড়: -'+bn(disc):'')+(vp>0?'\nভ্যাট ('+bn(vp)+'%): '+bn(vat):'')+'\nসর্বমোট: ৳ '+bn(gt)+'\nধন্যবাদ!'}
@@ -172,6 +192,7 @@ dash();
 pair('উপমোট','৳ '+bn(d.sub),'400',15);
 if(d.disc>0)pair('ছাড়','- ৳ '+bn(d.disc),'400',15);
 if(d.vp>0)pair('ভ্যাট ('+bn(d.vp)+'%)','৳ '+bn(d.vat),'400',15);
+if(d.dl>0)pair('ডেলিভারি চার্জ','৳ '+bn(d.dl),'400',15);
 dash();pair('সর্বমোট','৳ '+bn(d.gt),'700',19);dash();
 line('ধন্যবাদ, আবার আসবেন!','center','400',14);
 return y+P-6}
